@@ -1,3 +1,4 @@
+import type { GraphSnapshot } from '../board/graphCodec.js'
 import { z } from 'zod'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { assertValidType } from '../board/catalogCache.js'
@@ -49,7 +50,7 @@ const moveGroupOp = z.object({ op: z.literal('move_group'), id: idOrRef, dx: z.n
 const setGroupLabelOp = z.object({ op: z.literal('set_group_label'), id: idOrRef, label: z.string().nullable() })
 const removeGroupOp = z.object({ op: z.literal('remove_group'), id: idOrRef })
 
-const operationSchema = z.discriminatedUnion('op', [
+export const operationSchema = z.discriminatedUnion('op', [
   addNodeOp,
   moveNodeOp,
   setNodeLabelOp,
@@ -85,6 +86,13 @@ export function registerApplyOperationsTool(server: McpServer) {
     },
     withErrorHandling(async ({ graph, operations }) =>
       mutateGraph(graph, async (g) => {
+        return executeOperations(g, operations)
+      }),
+    ),
+  )
+}
+
+export async function executeOperations(g: GraphSnapshot, operations: z.infer<typeof operationSchema>[]) {
         const refs: Record<string, string> = {}
         const resolve = (value: string): string => {
           if (!value.startsWith(REF_PREFIX)) return value
@@ -170,7 +178,4 @@ export function registerApplyOperationsTool(server: McpServer) {
           }
         }
         return { results }
-      }),
-    ),
-  )
 }

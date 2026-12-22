@@ -1,3 +1,4 @@
+import { registerLiveTools } from './tools/live.js'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { registerGraphTools } from './tools/graph.js'
 import { registerCatalogTools } from './tools/catalog.js'
@@ -6,6 +7,12 @@ import { registerApplyOperationsTool } from './tools/applyOperations.js'
 import { registerRenderTool } from './tools/render.js'
 
 const INSTRUCTIONS = `
+LIVE MODE: live_get_board and live_apply_operations edit a protected shared board at the fixed
+/boards/:boardId/watch URL. Use transport Bearer credentials, NOT tool arguments. Each request
+checks board membership. Live mode currently requires one MCP replica and retains at most
+64 board workers in memory. Results marked sent are not durable acknowledgements; inspect
+state before retrying an addition after timeout. Legacy graph tokens below remain snapshots.
+
 This server edits a "graph" (nodes, edges and groups for a whiteboard diagram) that is never
 stored server-side — it exists only as an opaque "graph" token you receive from every tool call
 and must pass into the next one.
@@ -40,9 +47,10 @@ and must pass into the next one.
  * graph 토큰(그 자체가 그래프 전체 내용)을 받아 mutate 한 뒤 새 토큰을 돌려줄 뿐이고,
  * 그 토큰을 들고 있는(또는 URL 을 아는) 사람만 해당 그래프를 볼 수 있다.
  */
-export function createGraphMcpServer(): McpServer {
+export function createGraphMcpServer(liveToken = ''): McpServer {
   const server = new McpServer({ name: 'whiteboard-mcp', version: '0.3.0' }, { instructions: INSTRUCTIONS })
 
+  registerLiveTools(server, liveToken)
   registerGraphTools(server)
   registerCatalogTools(server)
   registerApplyOperationsTool(server)
