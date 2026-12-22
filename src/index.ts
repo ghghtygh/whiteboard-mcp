@@ -15,7 +15,7 @@ app.use(express.json())
 // Stateless mode: a fresh McpServer + transport per request. No session map to manage.
 app.post('/mcp', async (req, res) => {
   try {
-    const server = createGraphMcpServer()
+    const server = createGraphMcpServer(req.headers.authorization?.startsWith('Bearer ') ? req.headers.authorization.slice(7) : '')
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined })
     res.on('close', () => {
       void transport.close()
